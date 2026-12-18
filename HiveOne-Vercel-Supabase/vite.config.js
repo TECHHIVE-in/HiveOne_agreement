@@ -16,4 +16,4 @@ function demo(server){
  }catch{res.writeHead(400);res.end('Bad request')}
  })
 }
-export default defineConfig({server:{host:'127.0.0.1'},preview:{host:'127.0.0.1'},plugins:[{name:'local-only',configureServer:demo,configurePreviewServer:demo}],build:{rollupOptions:{input:['index.html','editor.html']}}})
+export default defineConfig({server:{host:'127.0.0.1'},preview:{host:'127.0.0.1'},plugins:[{name:'local-only',configureServer:demo,configurePreviewServer:demo}],build:{rollupOptions:{input:['index.html','editor.html','d2d.html']}}})
