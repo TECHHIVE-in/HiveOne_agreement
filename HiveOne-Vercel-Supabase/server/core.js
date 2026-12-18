@@ -20,7 +20,8 @@ if(!create&&!old)return bad()
 let c=old?await old.json():{},pin
 if(create){
 if(!b.name?.trim()||!/^\S+@\S+\.\S+$/.test(b.email)||b.email.toLowerCase()===email||b.data?.length!==5)return bad('Use a separate candidate email and enter a full name.')
-c={id:key,name:b.name,email:b.email.toLowerCase(),data:b.data,status:'Invited',messages:[],history:[],expires:expiry(),draft:{},files:{},created:now}
+if(b.role==='d2d'&&(!Array.isArray(b.data[2])||b.data[2].length<14||b.data[2].some(r=>!r[1]?.trim()||r[1].includes('['))))return bad('Complete the product schedule before sharing.')
+c={role:b.role==='d2d'?'d2d':'admin',notices:[],id:key,name:b.name,email:b.email.toLowerCase(),data:b.data,status:'Invited',messages:[],history:[],expires:expiry(),draft:{},files:{},created:now}
 }else if(!hr){
 if(c.email!==email||c.expires<Date.now()||!code||c.hash!==await hash(code))return bad()
 }
@@ -34,6 +35,17 @@ if(!create&&rev!==c.rev)return bad('A newer update exists. Copy any unsaved text
 let editable=['Invited','In progress','Changes requested'].includes(c.status)
 if(create||hr&&op==='reset'){pin=uuid().replaceAll('-','');c.hash=await hash(pin);c.expires=expiry()}
 else if(hr&&op==='revoke'){c.expires=0;c.hash=''}
+else if(hr&&op==='scheme'&&c.role==='d2d'){
+const {version,effective,period,terms}=b
+if(!['Weekly','Monthly'].includes(period)||![version,effective,terms].every(v=>typeof v==='string'&&v.trim()&&v.length<=4000)||!/^\d{4}-\d{2}-\d{2}$/.test(effective)||effective<now.slice(0,10)||c.notices.some(n=>n.version.toLowerCase()===version.trim().toLowerCase()))return bad('Use a unique version, today or a future date and complete terms.')
+c.notices.push({version:version.trim(),effective,period,terms,time:now})
+c.messages.push({from:'Tech Hive HR',text:'Commission schedule '+version+' issued. Review the notice above.',time:now})
+}
+else if(!hr&&op==='ack'&&c.role==='d2d'){
+let n=c.notices.find(n=>n.version===b.version)
+if(!n||n.received)return bad('Refresh notices.')
+n.received=now
+}
 else if(op==='message'||hr&&op==='return'){
 if(!b.text?.trim()||b.text.length>4000)return bad('Enter a message of up to 4,000 characters.')
 if(op==='return'){if(!c.submission)return bad();c.status='Changes requested';c.draft={...c.draft,choice:'',sig:'',agree:false,reopened:true}}
